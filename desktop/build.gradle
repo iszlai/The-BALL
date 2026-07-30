@@ -1,46 +1,50 @@
-apply plugin: "java"
+apply plugin: "application"
 
-sourceCompatibility = 1.6
-sourceSets.main.java.srcDirs = [ "src/" ]
+import java.util.Locale
 
-project.ext.mainClassName = "com.ball.game.desktop.DesktopLauncher"
-project.ext.assetsDir = new File("../android/assets");
+// Assets still live in android/assets so the android module stays coherent if it is
+// ever revived. Adding them as a resource dir puts them on the classpath, which is
+// what makes Gdx.files.internal() resolve from the fat jar as well as from `run`.
+project.ext.assetsDir = rootProject.file('android/assets')
+sourceSets.main.resources.srcDirs += [ project.assetsDir.path ]
 
-task run(dependsOn: classes, type: JavaExec) {
-    main = project.mainClassName
-    classpath = sourceSets.main.runtimeClasspath
-    standardInput = System.in
-    workingDir = project.assetsDir
-    ignoreExitValue = true
+application {
+    mainClass = "com.ball.game.desktop.DesktopLauncher"
+    applicationName = appName
 }
 
-task dist(type: Jar) {
-    from files(sourceSets.main.output.classesDir)
-    from files(sourceSets.main.output.resourcesDir)
-    from {configurations.compile.collect {zipTree(it)}}
-    from files(project.assetsDir);
- 
+def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
+
+run {
+    workingDir = project.assetsDir
+    standardInput = System.in
+    ignoreExitValue = true
+    // LWJGL3/GLFW must own the first thread on macOS or the window never opens.
+    if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+}
+
+jar {
+    archiveFileName = "${appName}-${project.version}.jar"
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    dependsOn configurations.runtimeClasspath
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    exclude('META-INF/INDEX.LIST', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
     manifest {
-        attributes 'Main-Class': project.mainClassName
+        attributes 'Main-Class': application.mainClass.get()
+    }
+    doLast {
+        file(archiveFile).setExecutable(true, false)
     }
 }
 
-dist.dependsOn classes
+// Kept as an alias so the old `gradlew desktop:dist` invocation still works.
+tasks.register('dist') {
+    dependsOn 'jar'
+}
 
 eclipse {
     project {
         name = appName + "-desktop"
         linkedResource name: 'assets', type: '2', location: 'PARENT-1-PROJECT_LOC/android/assets'
     }
-}
-
-task afterEclipseImport(description: "Post processing after project generation", group: "IDE") {
-  doLast {
-    def classpath = new XmlParser().parse(file(".classpath"))
-    new Node(classpath, "classpathentry", [ kind: 'src', path: 'assets' ]);
-    def writer = new FileWriter(file(".classpath"))
-    def printer = new XmlNodePrinter(new PrintWriter(writer))
-    printer.setPreserveWhitespace(true)
-    printer.print(classpath)
-  }
 }

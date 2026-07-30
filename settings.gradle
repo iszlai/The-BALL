@@ -1,1 +1,7 @@
-include 'desktop', 'android', 'html', 'core'
+// The android and html modules are excluded from the build.
+//   android — needs an Android SDK plus a jump from AGP 2.1.2 to 8.x, minSdk 8 -> 21,
+//             and arm64-v8a natives that did not exist in 2016.
+//   html    — cannot GWT-compile: core uses java.util.Timer, SecureRandom and
+//             gdx-freetype, none of which GWT can emulate. It was already broken in 2016.
+// Their sources are still in the repo; re-add them here once they are ported.
+include 'core', 'desktop'

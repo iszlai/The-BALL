@@ -14,7 +14,9 @@ import com.ball.game.screens.BallGame;
 
 public class Magic extends GameObject {
 
-	private final TextureAtlas textureAtlas;
+	// Shared: a Magic is respawned every few seconds, and loading the atlas per
+	// instance uploaded a new texture each time that was never disposed.
+	private static TextureAtlas textureAtlas;
 	public AtomicBoolean isActive = new AtomicBoolean(false);
 	private Color color;
 	private MagicType magicType;
@@ -25,7 +27,9 @@ public class Magic extends GameObject {
 		super(width, height);
 		machine=new FSTM(FSTM.States.INVISIBLE);
 		this.magicType=magicType;
-		textureAtlas = new TextureAtlas(Gdx.files.internal("vivace.pack"));
+		if (textureAtlas == null) {
+			textureAtlas = new TextureAtlas(Gdx.files.internal("vivace.pack"));
+		}
 		switch (magicType) {
 		case FAST:
 			color = new Color(0.99f, 0.85f, 0.21f, 1f);
@@ -89,18 +93,14 @@ public class Magic extends GameObject {
 		this.color = color;
 	}
 	
-	public static void drawMagic(BallGame ballGame,float dt) {
-		if (ballGame.magic.isActive.get()) {
-			/*ballGame.shapeRenderer.setColor(ballGame.magic.getColor());
-			ballGame.shapeRenderer.rect(ballGame.magic.getX(), ballGame.magic.getY(), ballGame.magic.getWidth(), ballGame.magic.getHeight());
-            */
-            ballGame.magic.sprite.setPosition(ballGame.magic.getX(), ballGame.magic.getY());
-
-            SpriteBatch batch= new SpriteBatch();
-            batch.begin();
-            ballGame.magic.sprite.draw(batch);
-            batch.end();
-
+	// Draws into a batch the caller has already begun. This used to allocate its own
+	// SpriteBatch every frame — and did so inside an active ShapeRenderer block, which
+	// is not a valid way to interleave the two batchers.
+	public static void drawMagic(BallGame ballGame, SpriteBatch batch) {
+		Magic magic = ballGame.magic;
+		if (magic.isActive.get()) {
+			magic.sprite.setPosition(magic.getX(), magic.getY());
+			magic.sprite.draw(batch);
 		}
 	}
 	
