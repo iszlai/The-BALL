@@ -18,7 +18,7 @@ public class CollisionUtils {
 			ball.reflect(true, false);
 
 			Vector2 velocity = ball.getVelocity();
-			velocity.setAngle(180f - GeometryUtil.getReflectionAngle(ball, paddleRight));
+			velocity.setAngleDeg(180f - GeometryUtil.getReflectionAngle(ball, paddleRight));
             velocity.scl(Registry.BALL_VELOCITY_MODIFIER);
             ball.setVelocity(velocity);
 
@@ -35,7 +35,7 @@ public class CollisionUtils {
 			ball.reflect(true, false);
 
 			Vector2 velocity = ball.getVelocity();
-			velocity.setAngle(GeometryUtil.getReflectionAngle(ball, paddleLeft));
+			velocity.setAngleDeg(GeometryUtil.getReflectionAngle(ball, paddleLeft));
             velocity.scl(Registry.BALL_VELOCITY_MODIFIER);
             ball.setVelocity(velocity);
             if (shrinkVerticlePaddle(ball.getHeight() * 2, paddleLeft)) {
@@ -51,7 +51,7 @@ public class CollisionUtils {
 			ball.reflect(false, true);
 
 			Vector2 velocity = ball.getVelocity();
-			velocity.setAngle(GeometryUtil.getReflectionAngle(ball, paddleUp));
+			velocity.setAngleDeg(GeometryUtil.getReflectionAngle(ball, paddleUp));
             velocity.scl(Registry.BALL_VELOCITY_MODIFIER);
             ball.setVelocity(velocity);
 
@@ -67,7 +67,7 @@ public class CollisionUtils {
 			ball.reflect(false, true);
 
 			Vector2 velocity = ball.getVelocity();
-			velocity.setAngle(GeometryUtil.getReflectionAngle(ball, paddleDown));
+			velocity.setAngleDeg(GeometryUtil.getReflectionAngle(ball, paddleDown));
             velocity.scl(Registry.BALL_VELOCITY_MODIFIER);
             ball.setVelocity(velocity);
             if (shrinkHorizontalPaddle(ball.getWidth() * 2, paddleDown)) {

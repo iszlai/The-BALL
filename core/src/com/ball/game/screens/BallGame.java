@@ -49,6 +49,7 @@ public class BallGame extends AbstractGameScreen {
 	private BitmapFont font;
 	private GlyphLayout layout;
 	private SpriteBatch spriteBatch;
+	private Timer timer;
 	public AtomicBoolean isMagicOn = new AtomicBoolean(false);
     public AtomicBoolean isNewMagicNeeded = new AtomicBoolean(false);
     public AtomicLong nrOfBounces = new AtomicLong();
@@ -64,7 +65,7 @@ public class BallGame extends AbstractGameScreen {
 		goFactory = new GameObjectFactory();
 		reset();
 		setUpScreenBounds();
-		Timer timer = new Timer();
+		timer = new Timer();
 		timer.schedule(new TimerTask() {
 
             @Override
@@ -140,13 +141,11 @@ public class BallGame extends AbstractGameScreen {
 		shapeRenderer.begin(ShapeType.Filled);
 		Ball.drawBall(shapeRenderer, ball, dt);
 		Paddle.drawPaddles(this);
-        Magic.drawMagic(this, dt);
         shapeRenderer.end();
-        drawScore(dt);
-    }
 
-	private void drawScore(float dt) {
-		spriteBatch.begin();
+        // Sprites and text share one batch, opened after the ShapeRenderer has closed.
+        spriteBatch.begin();
+        Magic.drawMagic(this, spriteBatch);
         font.draw(spriteBatch, layout, reg.BLOCK_SIZE, reg.WINDOW_HEIGHT - reg.BLOCK_SIZE / 3);
         spriteBatch.end();
     }
@@ -175,7 +174,7 @@ public class BallGame extends AbstractGameScreen {
 	public static Vector2 getBallVelocity() {
 		Vector2 velocity = new Vector2();
 		velocity.set(reg.RESET_BALL_VELOCITY, 0f);
-		velocity.setAngle(-135f);
+		velocity.setAngleDeg(-135f);
 		return velocity;
 	}
 
@@ -191,10 +190,25 @@ public class BallGame extends AbstractGameScreen {
 		return (max - Math.round(size)) / 10;
 	}
 
+	// The magic timer runs on its own thread and mutates game state. Without this it
+	// kept firing against a dead screen, and a restart stacked another timer on top.
+	@Override
+	public void hide() {
+		cancelTimer();
+	}
+
 	@Override
 	public void dispose() {
+		cancelTimer();
 		shapeRenderer.dispose();
 		spriteBatch.dispose();
+	}
+
+	private void cancelTimer() {
+		if (timer != null) {
+			timer.cancel();
+			timer = null;
+		}
 	}
 
 }

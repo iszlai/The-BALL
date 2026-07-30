@@ -87,7 +87,8 @@ public class MenuScreen extends AbstractGameScreen {
 	public void dispose() {
 		Gdx.app.debug("Cubocy", "dispose main menu");
 		spriteBatch.dispose();
-		generator.dispose();
+		// `generator` was never assigned — this threw NPE on every menu teardown.
+		// Fonts come from Registry, which owns the one real FreeTypeFontGenerator.
 		textureAtlas.dispose();
 	}
 
